@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "ContextMap": {
+      "title": "ContextMap",
+      "description": "The root document for a specific context mapping scenario.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who created the map." },
+        "scenario_title": { "type": "string", "description": "The initial prompt or title of the scenario." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of creation." },
+        "status": { "type": "string", "enum": ["Active", "Archived"], "description": "Current status of the map." }
+      },
+      "required": ["userId", "scenario_title", "createdAt", "status"]
+    },
+    "Node": {
+      "title": "Node",
+      "description": "An addressable reasoning node within a ContextMap.",
+      "type": "object",
+      "properties": {
+        "mapId": { "type": "string", "description": "Reference to the parent ContextMap." },
+        "parent_node_id": { "type": "string", "description": "ID of the parent node (null for root)." },
+        "category": { "type": "string", "enum": ["Technical", "Strategic", "Financial", "Root"], "description": "Category of the node." },
+        "title": { "type": "string", "description": "Short title of the concern." },
+        "insights": { "type": "string", "description": "The actual AI reasoning or content." },
+        "constraints": { "type": "array", "items": { "type": "string" }, "description": "List of constraints or requirements." },
+        "status": { "type": "string", "enum": ["Active", "Pruned", "Approved"], "description": "Current status of the node." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Timestamp of creation." },
+        "position": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        }
+      },
+      "required": ["mapId", "category", "title", "insights", "status", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/ContextMaps/{mapId}": {
+      "schema": "ContextMap",
+      "description": "Collection of root context maps."
+    },
+    "/Nodes/{nodeId}": {
+      "schema": "Node",
+      "description": "Collection of all nodes, addressable by ID and filterable by mapId."
+    }
+  }
+}

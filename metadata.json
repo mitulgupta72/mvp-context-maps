@@ -1,0 +1,5 @@
+{
+  "name": "Gemini Context-Maps",
+  "description": "A non-linear, Graph-of-Thought web application that breaks complex enterprise queries into addressable, interactive data nodes using Gemini 1.5 Pro.",
+  "requestFramePermissions": []
+}

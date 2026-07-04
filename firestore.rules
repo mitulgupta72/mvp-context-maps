@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: ContextMaps
+    // Document ID: mapId
+    // Fields:
+    //   - userId: string (required) - Owner UID
+    //   - scenario_title: string (required) - Prompt
+    //   - createdAt: timestamp (required)
+    //   - status: string (required, ['Active', 'Archived'])
+    //
+    // Collection: Nodes
+    // Document ID: nodeId
+    // Fields:
+    //   - mapId: string (required) - Parent Map ID
+    //   - parent_node_id: string (optional) - Parent Node ID
+    //   - category: string (required, ['Technical', 'Strategic', 'Financial', 'Root'])
+    //   - title: string (required)
+    //   - insights: string (required)
+    //   - constraints: list (required)
+    //   - status: string (required, ['Active', 'Pruned', 'Approved'])
+    //   - timestamp: timestamp (required)
+    //   - position: map (required, {x: number, y: number})
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidContextMap(data) {
+      return data.userId is string &&
+             data.scenario_title is string && data.scenario_title.size() > 0 && data.scenario_title.size() < 1000 &&
+             data.status in ['Active', 'Archived'];
+    }
+
+    function isValidNode(data) {
+      return data.mapId is string &&
+             data.category in ['Technical', 'Strategic', 'Financial', 'Root'] &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.insights is string && data.insights.size() > 0 && data.insights.size() < 5000 &&
+             data.constraints is list &&
+             data.status in ['Active', 'Pruned', 'Approved'] &&
+             data.position is map && data.position.x is number && data.position.y is number;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /ContextMaps/{mapId} {
+      allow read, write: if true;
+    }
+
+    match /Nodes/{nodeId} {
+      allow read, write: if true;
+    }
+  }
+}
