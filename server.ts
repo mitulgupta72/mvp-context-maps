@@ -4,6 +4,8 @@ import { fileURLToPath } from "url";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
+import compression from "compression";
+import helmet from "helmet";
 
 dotenv.config();
 
@@ -105,9 +107,18 @@ Double-click on any empty space to add custom notes, or select this node and cli
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
-  app.use(express.json());
+  // Production middleware
+  app.use(compression());
+  app.use(helmet({
+    contentSecurityPolicy: false, // Disabled for Vite dev mode compatibility
+    crossOriginEmbedderPolicy: false,
+  }));
+  app.use(express.json({ limit: '10mb' }));
+
+  // Trust proxy for Render
+  app.set('trust proxy', 1);
 
   // API Routes
   app.get("/api/health", (req, res) => {
@@ -121,13 +132,13 @@ async function startServer() {
       const provider = req.headers["x-provider"] as string || "gemini";
       const model = req.headers["x-model"] as string;
 
-      // Extract custom API keys from client headers
+      // Extract custom API keys from client headers or environment
       let geminiKey = req.headers["x-gemini-api-key"] as string || process.env.GEMINI_API_KEY;
       if (geminiKey === "MY_GEMINI_API_KEY" || geminiKey === "PLACEHOLDER") {
         geminiKey = "";
       }
-      const openaiKey = req.headers["x-openai-api-key"] as string;
-      const groqKey = req.headers["x-groq-api-key"] as string;
+      const openaiKey = req.headers["x-openai-api-key"] as string || process.env.OPENAI_API_KEY;
+      const groqKey = req.headers["x-groq-api-key"] as string || process.env.GROQ_API_KEY;
 
       if (provider === "gemini") {
         const selectedModel = model || "gemini-3.5-flash";
