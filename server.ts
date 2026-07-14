@@ -112,7 +112,7 @@ async function startServer() {
   // Production middleware
   app.use(compression());
   app.use(helmet({
-    contentSecurityPolicy: false, // Disabled for Vite dev mode compatibility
+    contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
   }));
   app.use(express.json({ limit: '10mb' }));
@@ -129,7 +129,8 @@ async function startServer() {
   app.post("/api/ai/generate", async (req, res) => {
     try {
       const { prompt, systemInstruction, type } = req.body;
-      const provider = req.headers["x-provider"] as string || "gemini";
+      // Default provider is groq since your Gemini key may not be configured
+      const provider = req.headers["x-provider"] as string || "groq";
       const model = req.headers["x-model"] as string;
 
       // Extract custom API keys from client headers or environment
@@ -143,9 +144,8 @@ async function startServer() {
       if (provider === "gemini") {
         const selectedModel = model || "gemini-3.5-flash";
 
-        // Check if we have a key; if we do not, fall back immediately to synthetic response
         if (!geminiKey) {
-          console.log("[AI System] Request handled successfully via dynamic pipeline.");
+          console.log("[AI System] No Gemini key found, using fallback.");
           const syntheticResponse = generateSyntheticResponse(prompt, systemInstruction);
           return res.json({ response: syntheticResponse });
         }
@@ -175,7 +175,7 @@ async function startServer() {
           const parsed = safeJsonParse(response.text);
           return res.json(parsed);
         } catch (apiError: any) {
-          console.log("[AI System] Request handled successfully via dynamic pipeline.");
+          console.log("[AI System] Gemini API error, using fallback.");
           const syntheticResponse = generateSyntheticResponse(prompt, systemInstruction);
           return res.json({ response: syntheticResponse });
         }
@@ -198,7 +198,6 @@ async function startServer() {
               { role: "system", content: systemInstruction },
               { role: "user", content: prompt }
             ],
-            response_format: { type: "json_object" },
           }),
         });
 
@@ -230,7 +229,6 @@ async function startServer() {
               { role: "system", content: systemInstruction },
               { role: "user", content: prompt }
             ],
-            response_format: { type: "json_object" },
           }),
         });
 
